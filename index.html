@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Folio — My Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">Folio<span>.</span></div>
+  <div class="header-right">
+    <div class="search-container" id="search-container" style="display:none">
+      <input type="text" id="search-input" class="search-input" placeholder="Search images..." oninput="handleSearch()">
+    </div>
+    <button class="theme-toggle-btn" id="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+      <span id="theme-icon">🌙</span>
+    </button>
+    <div class="view-toggle" id="view-toggle" style="display:none">
+      <button class="view-btn active" id="grid-btn" onclick="setView('grid')" title="Grid">⊞</button>
+      <button class="view-btn" id="list-btn" onclick="setView('list')" title="List">☰</button>
+    </div>
+    <button class="open-folder-btn" onclick="pickFolder()">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      Open Folder
+    </button>
+  </div>
+</header>
+
+<!-- Empty state -->
+<div class="empty" id="empty-state">
+  <div class="empty-icon">🖼️</div>
+  <h2>No photos yet</h2>
+  <p>Pick a folder from your device and all images inside will appear here instantly.</p>
+  <button class="empty-btn" onclick="pickFolder()">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    Choose a Folder
+  </button>
+</div>
+
+<!-- Toolbar (hidden until images load) -->
+<div class="toolbar" id="toolbar" style="display:none">
+  <button class="filter-btn active" onclick="filterCat('all',this)">All</button>
+  <span class="count-badge" id="count-badge"></span>
+  <button class="ai-tag-btn" id="ai-tag-btn" onclick="runAutoTag()" title="AI Auto-Tag all images">
+    <span class="ai-icon">✦</span> Auto-Tag
+  </button>
+  <button class="ai-tag-btn face-scan-btn" id="face-scan-btn" onclick="runFaceRecognition()" title="Scan for faces and group into albums" style="background: linear-gradient(135deg, #0ea5e9, #2563eb); margin-left: 6px;">
+    <span class="ai-icon">☺</span> Scan People
+  </button>
+  <select class="sort-select" id="sort-select" onchange="applySort()">
+    <option value="name-asc">Name A–Z</option>
+    <option value="name-desc">Name Z–A</option>
+    <option value="size-desc">Largest first</option>
+    <option value="size-asc">Smallest first</option>
+    <option value="type">By type</option>
+  </select>
+</div>
+
+<!-- AI Progress Overlay -->
+<div class="ai-progress-overlay" id="ai-progress-overlay">
+  <div class="ai-progress-card">
+    <div class="ai-progress-icon">✦</div>
+    <div class="ai-progress-title" id="ai-progress-title">Loading AI Model…</div>
+    <div class="ai-progress-sub" id="ai-progress-sub">MobileNet is being downloaded to your browser</div>
+    <div class="ai-progress-bar-wrap">
+      <div class="ai-progress-bar" id="ai-progress-bar" style="width:0%"></div>
+    </div>
+    <div class="ai-progress-count" id="ai-progress-count">0 / 0</div>
+  </div>
+</div>
+
+<!-- People Albums Bar -->
+<div class="people-bar" id="people-bar" style="display:none">
+  <div class="people-title">People</div>
+  <div class="people-list" id="people-list">
+    <!-- Circle face avatars injected here -->
+  </div>
+</div>
+
+<div class="gallery-wrap" id="gallery-wrap" style="display:none">
+  <div class="gallery" id="gallery"></div>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <button class="lb-close" onclick="closeLb()">✕</button>
+  <button class="lb-edit-btn" id="lb-edit-btn" onclick="openEditor()" title="Edit Image">✎</button>
+  <button class="lb-fav-btn" id="lb-fav-btn" onclick="toggleLbFavorite()" title="Toggle Favorite">♡</button>
+  <button class="lb-info-btn" id="lb-info-btn" onclick="toggleExif()" title="Show Metadata">ℹ</button>
+  
+  <div class="lb-slideshow-controls">
+    <button class="lb-play-btn" id="lb-play-btn" onclick="toggleSlideshow()" title="Slideshow">▶</button>
+    <select class="lb-speed-select" id="lb-speed-select" onchange="updateSlideshowSpeed()">
+      <option value="2000">2s</option>
+      <option value="4000" selected>4s</option>
+      <option value="8000">8s</option>
+    </select>
+  </div>
+
+  <button class="lb-arrow prev" onclick="lbNav(-1)">‹</button>
+  <div class="lb-inner">
+    <img class="lb-img" id="lb-img" src="" alt="">
+    <div class="lb-caption" id="lb-caption"></div>
+    <div class="lb-sub" id="lb-sub"></div>
+    <div class="lb-exif" id="lb-exif">
+      <!-- Exif injected by JS -->
+    </div>
+  </div>
+  <button class="lb-arrow next" onclick="lbNav(1)">›</button>
+</div>
+
+<!-- Image Editor Overlay -->
+<div class="editor-overlay" id="editor-overlay">
+  <div class="editor-topbar">
+    <span class="editor-title">✎ Image Editor</span>
+    <div class="editor-topbar-actions">
+      <button class="editor-btn secondary" onclick="closeEditor()">Cancel</button>
+      <button class="editor-btn primary" onclick="saveEditedImage()">⬇ Save</button>
+    </div>
+  </div>
+  <div class="editor-body">
+    <div class="editor-canvas-wrap">
+      <canvas id="editor-canvas"></canvas>
+      <div class="crop-overlay" id="crop-overlay" style="display:none"></div>
+    </div>
+    <div class="editor-sidebar">
+      <div class="editor-section">
+        <div class="editor-section-title">Adjustments</div>
+        <label class="editor-slider-label">Brightness <span id="val-brightness">0</span></label>
+        <input type="range" class="editor-slider" id="slider-brightness" min="-100" max="100" value="0" oninput="onEditorSlider()">
+        <label class="editor-slider-label">Contrast <span id="val-contrast">0</span></label>
+        <input type="range" class="editor-slider" id="slider-contrast" min="-100" max="100" value="0" oninput="onEditorSlider()">
+        <label class="editor-slider-label">Saturation <span id="val-saturation">0</span></label>
+        <input type="range" class="editor-slider" id="slider-saturation" min="-100" max="100" value="0" oninput="onEditorSlider()">
+      </div>
+      <div class="editor-section">
+        <div class="editor-section-title">Transform</div>
+        <div class="editor-btn-row">
+          <button class="editor-tool-btn" onclick="editorRotate(-90)" title="Rotate Left">↺</button>
+          <button class="editor-tool-btn" onclick="editorRotate(90)" title="Rotate Right">↻</button>
+          <button class="editor-tool-btn" onclick="editorFlipH()" title="Flip Horizontal">⇔</button>
+          <button class="editor-tool-btn" onclick="editorFlipV()" title="Flip Vertical">⇕</button>
+        </div>
+      </div>
+      <div class="editor-section">
+        <div class="editor-section-title">Crop</div>
+        <div class="editor-btn-row">
+          <button class="editor-tool-btn" id="crop-toggle-btn" onclick="toggleCropMode()">✂ Crop</button>
+          <button class="editor-tool-btn" id="crop-apply-btn" onclick="applyCrop()" style="display:none">✓ Apply</button>
+        </div>
+      </div>
+      <div class="editor-section">
+        <button class="editor-btn reset" onclick="resetEditor()">↺ Reset All</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden input for folder -->
+<input type="file" id="folder-input" webkitdirectory multiple accept="image/*" style="display:none" onchange="loadFolder(this.files)">
+
+<!-- Drag and drop overlay -->
+<div class="drag-overlay" id="drag-overlay">
+  <div class="drag-content">
+    <div class="drag-icon">📁</div>
+    <h2>Drop folder here</h2>
+    <p>Release to load your magnificent gallery</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<script>
+  // Link the bundled tf instance inside faceapi to global window.tf so MobileNet can use it cleanly
+  window.tf = faceapi.tf;
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
